@@ -6,7 +6,7 @@ use warnings;
 use Carp qw(croak);
 use XSLoader;
 
-our $VERSION = '0.011';
+our $VERSION = '0.012';
 XSLoader::load('PDL::ML::Engine::LibTorch', $VERSION);
 
 sub new {
