@@ -10,7 +10,7 @@ my $libs     = Alien::LibTorch->libs   // '-ltorch -ltorch_cpu -lc10';
 my $guess    = ExtUtils::CppGuess->new;
 my %cpp_opts = $guess->makemaker_options;
 my $cxx      = $guess->compiler_command || 'g++';
-my $cxxflags = ($cpp_opts{CCFLAGS} // '') . ' -std=c++17';
+my $cxxflags = ($cpp_opts{CCFLAGS} // '') . ' -std=c++20';
 
 WriteMakefile(
   NAME          => 'PDL::ML::Engine::LibTorch',
@@ -19,8 +19,8 @@ WriteMakefile(
   ABSTRACT_FROM => 'lib/PDL/ML/Engine/LibTorch.pm',
   AUTHOR        => 'C.J. Collier <cjac@google.com>',
   LICENSE       => 'perl_5',
-  CONFIGURE_REQUIRES => { 'Alien::LibTorch' => '0.01', 'ExtUtils::CppGuess' => '0.26', 'PDL' => '2.093' },
-  PREREQ_PM     => { 'PDL' => '2.093' },
+  CONFIGURE_REQUIRES => { 'Alien::LibTorch' => '0.003', 'ExtUtils::CppGuess' => '0.26', 'PDL' => '2.093' },
+  PREREQ_PM     => { 'Alien::LibTorch' => '0.003', 'PDL' => '2.093' },
   INC           => '-I. ' . PDL::Core::Dev::PDL_INCLUDE() . ' ' . $cflags,
   LIBS          => [ $libs . ' ' . ($guess->linker_flags || '-lstdc++') ],
   XS            => { 'LibTorch.xs' => 'LibTorch.c' },
