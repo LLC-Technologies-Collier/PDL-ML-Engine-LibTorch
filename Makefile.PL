@@ -2,11 +2,49 @@ use strict;
 use warnings;
 use ExtUtils::MakeMaker;
 use ExtUtils::CppGuess;
+use File::Spec;
 use Alien::LibTorch;
 use PDL::Core::Dev;
 
+sub _resolve_torch_libs {
+  my ($raw_libs) = @_;
+  my $libs = defined($raw_libs) && length($raw_libs) ? $raw_libs : '-ltorch -ltorch_cpu -lc10';
+  my @lib_dirs = ($libs =~ /-L(\S+)/g);
+  my @probe_dirs = (
+    @lib_dirs,
+    ($ENV{LIBTORCH_DIR} ? File::Spec->catdir($ENV{LIBTORCH_DIR}, 'lib') : ()),
+    '/usr/local/lib',
+    '/usr/lib/aarch64-linux-gnu',
+    '/usr/lib/x86_64-linux-gnu',
+    '/usr/lib64',
+    '/usr/lib',
+  );
+  my ($found_dir, $has_c10);
+  for my $d (@probe_dirs) {
+    next unless defined($d) && -d $d;
+    my $c10 = glob(File::Spec->catfile($d, 'libc10.*'))
+           || glob(File::Spec->catfile($d, 'c10.lib'));
+    my $cpu = glob(File::Spec->catfile($d, 'libtorch_cpu.*'))
+           || glob(File::Spec->catfile($d, 'torch_cpu.lib'));
+    if ($c10 || $cpu) {
+      $found_dir = $d;
+      $has_c10   = $c10 ? 1 : 0;
+      last;
+    }
+  }
+  if ($found_dir && !grep { $_ eq $found_dir } @lib_dirs) {
+    my $rpath = $^O eq 'MSWin32' ? '' : "-Wl,-rpath,$found_dir ";
+    $libs = "-L$found_dir ${rpath}$libs";
+  }
+  if (defined($has_c10) && !$has_c10) {
+    $libs =~ s/(?:^|\s)-lc10\b//g;
+    $libs =~ s/^\s+//;
+  }
+  return $libs;
+}
+
 my $cflags   = Alien::LibTorch->cflags // '';
-my $libs     = Alien::LibTorch->libs   // '-ltorch -ltorch_cpu -lc10';
+my $libs     = _resolve_torch_libs(Alien::LibTorch->libs);
 my $guess    = ExtUtils::CppGuess->new;
 my %cpp_opts = $guess->makemaker_options;
 my $cxx      = $guess->compiler_command || 'g++';
