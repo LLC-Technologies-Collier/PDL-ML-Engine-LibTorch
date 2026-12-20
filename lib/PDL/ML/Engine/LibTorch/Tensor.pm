@@ -34,13 +34,13 @@ my %CODE_TO_NAME = (
     0 => 'bool',
     1 => 'u8',
     2 => 'i8',
-    3 => 'i32',
-    4 => 'i64',
+    3 => 'long',
+    4 => 'longlong',
     5 => 'fp8_e4m3',
     6 => 'f16',
     7 => 'bf16',
-    8 => 'f32',
-    9 => 'f64',
+    8 => 'float',
+    9 => 'double',
 );
 
 my %CODE_TO_PDL = (

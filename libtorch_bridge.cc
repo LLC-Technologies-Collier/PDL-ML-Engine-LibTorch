@@ -25,21 +25,33 @@ static void set_err(char* buf, size_t len, const char* msg) {
 
 static torch::ScalarType code_to_torch_dtype(int code) {
   switch (code) {
-    case 0: return torch::kFloat32;
-    case 1: return torch::kFloat64;
-    case 2: return torch::kInt32;
-    case 3: return torch::kInt64;
+    case 0: return torch::kBool;
+    case 1: return torch::kUInt8;
+    case 2: return torch::kInt8;
+    case 3: return torch::kInt32;
+    case 4: return torch::kInt64;
+    case 5: return torch::kFloat8_e4m3fn;
+    case 6: return torch::kFloat16;
+    case 7: return torch::kBFloat16;
+    case 8: return torch::kFloat32;
+    case 9: return torch::kFloat64;
     default: return torch::kFloat32;
   }
 }
 
 static int torch_dtype_to_code(torch::ScalarType st, size_t* elem_sz) {
   switch (st) {
-    case torch::kFloat32: *elem_sz = 4; return 0;
-    case torch::kFloat64: *elem_sz = 8; return 1;
-    case torch::kInt32:   *elem_sz = 4; return 2;
-    case torch::kInt64:   *elem_sz = 8; return 3;
-    default:              *elem_sz = 4; return -1;
+    case torch::kBool:           *elem_sz = 1; return 0;
+    case torch::kUInt8:          *elem_sz = 1; return 1;
+    case torch::kInt8:           *elem_sz = 1; return 2;
+    case torch::kInt32:          *elem_sz = 4; return 3;
+    case torch::kInt64:          *elem_sz = 8; return 4;
+    case torch::kFloat8_e4m3fn:  *elem_sz = 1; return 5;
+    case torch::kFloat16:        *elem_sz = 2; return 6;
+    case torch::kBFloat16:       *elem_sz = 2; return 7;
+    case torch::kFloat32:        *elem_sz = 4; return 8;
+    case torch::kFloat64:        *elem_sz = 8; return 9;
+    default:                     *elem_sz = 4; return -1;
   }
 }
 
