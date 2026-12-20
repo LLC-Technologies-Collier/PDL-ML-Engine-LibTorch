@@ -19,22 +19,28 @@ sub _resolve_torch_libs {
     '/usr/lib64',
     '/usr/lib',
   );
-  my ($found_dir, $has_c10);
+  my ($found_dir, $has_c10, $has_cuda);
   for my $d (@probe_dirs) {
     next unless defined($d) && -d $d;
     my $c10 = glob(File::Spec->catfile($d, 'libc10.*'))
            || glob(File::Spec->catfile($d, 'c10.lib'));
     my $cpu = glob(File::Spec->catfile($d, 'libtorch_cpu.*'))
            || glob(File::Spec->catfile($d, 'torch_cpu.lib'));
+    my $cuda = glob(File::Spec->catfile($d, 'libtorch_cuda.*'))
+            || glob(File::Spec->catfile($d, 'torch_cuda.lib'));
     if ($c10 || $cpu) {
       $found_dir = $d;
       $has_c10   = $c10 ? 1 : 0;
+      $has_cuda  = $cuda ? 1 : 0;
       last;
     }
   }
   if ($found_dir && !grep { $_ eq $found_dir } @lib_dirs) {
     my $rpath = $^O eq 'MSWin32' ? '' : "-Wl,-rpath,$found_dir ";
     $libs = "-L$found_dir ${rpath}$libs";
+  }
+  if ($has_cuda && $libs !~ /-ltorch_cuda\b/) {
+    $libs .= ($^O eq 'linux' ? ' -Wl,--no-as-needed -ltorch_cuda -Wl,--as-needed' : ' -ltorch_cuda');
   }
   if (defined($has_c10) && !$has_c10) {
     $libs =~ s/(?:^|\s)-lc10\b//g;
