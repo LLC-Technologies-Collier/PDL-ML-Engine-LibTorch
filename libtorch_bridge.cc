@@ -146,7 +146,7 @@ int pdl_torch_forward_typed(
     int ocode = torch_dtype_to_code(out.scalar_type(), &elem_sz);
     if (ocode < 0) {
       out = out.to(torch::kFloat32).contiguous();
-      ocode = 0;
+      ocode = 8;
       elem_sz = 4;
     }
     size_t nbytes = static_cast<size_t>(out.numel()) * elem_sz;
@@ -252,7 +252,7 @@ int pdl_torch_tensor_to_cpu_raw(
     int ocode = torch_dtype_to_code(cpu.scalar_type(), &elem_sz);
     if (ocode < 0) {
       cpu = cpu.to(torch::kFloat32).contiguous();
-      ocode = 0;
+      ocode = 8;
       elem_sz = 4;
     }
     size_t nbytes = static_cast<size_t>(cpu.numel()) * elem_sz;
@@ -286,6 +286,27 @@ pdl_torch_tensor* pdl_torch_tensor_to_device(
       return wrap_tensor(t->t.detach().to(dev).set_requires_grad(true));
     }
     return wrap_tensor(t->t.to(dev));
+  } catch (const std::exception& e) {
+    set_err(errbuf, errlen, e.what());
+    return nullptr;
+  }
+}
+
+pdl_torch_tensor* pdl_torch_tensor_to_dtype(
+    pdl_torch_tensor* t, int dtype,
+    char* errbuf, size_t errlen) {
+  if (!t) { set_err(errbuf, errlen, "tensor handle is null"); return nullptr; }
+  if (dtype < 0 || dtype > 9) { set_err(errbuf, errlen, "unsupported dtype code"); return nullptr; }
+  try {
+    torch::ScalarType st = code_to_torch_dtype(dtype);
+    bool is_float = (st == torch::kFloat16 || st == torch::kBFloat16 ||
+                     st == torch::kFloat32 || st == torch::kFloat64);
+    if (t->t.is_leaf() && t->t.requires_grad()) {
+      torch::Tensor out = t->t.detach().to(st);
+      if (is_float) out.set_requires_grad(true);
+      return wrap_tensor(std::move(out));
+    }
+    return wrap_tensor(t->t.to(st));
   } catch (const std::exception& e) {
     set_err(errbuf, errlen, e.what());
     return nullptr;

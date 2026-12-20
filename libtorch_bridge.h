@@ -5,7 +5,7 @@
 #ifdef __cplusplus
 extern "C" {
 #endif
-/* dtype codes: 0=f32, 1=f64, 2=i32, 3=i64 */
+/* dtype codes (PDL-ordered): 0=bool, 1=u8, 2=i8, 3=i32, 4=i64, 5=fp8_e4m3, 6=f16, 7=bf16, 8=f32, 9=f64 */
 typedef struct pdl_torch_mod    pdl_torch_mod;
 typedef struct pdl_torch_tensor pdl_torch_tensor;
 typedef struct pdl_torch_optim  pdl_torch_optim;
@@ -54,6 +54,9 @@ int               pdl_torch_tensor_to_cpu_raw(
                     char* errbuf, size_t errlen);
 pdl_torch_tensor* pdl_torch_tensor_to_device(
                     pdl_torch_tensor* t, const char* device,
+                    char* errbuf, size_t errlen);
+pdl_torch_tensor* pdl_torch_tensor_to_dtype(
+                    pdl_torch_tensor* t, int dtype,
                     char* errbuf, size_t errlen);
 uint64_t          pdl_torch_tensor_data_ptr(pdl_torch_tensor* t);
 int               pdl_torch_tensor_info(

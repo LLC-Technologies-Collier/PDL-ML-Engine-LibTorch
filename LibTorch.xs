@@ -189,6 +189,17 @@ _xs_tensor_to_device(IV ptr, const char* device)
   OUTPUT:
     RETVAL
 
+IV
+_xs_tensor_to_dtype(IV ptr, int dtype)
+  CODE:
+    if (!ptr) croak("PDL::ML::Engine::LibTorch::Tensor: handle is closed");
+    char err[512] = {0};
+    pdl_torch_tensor* t = pdl_torch_tensor_to_dtype(INT2PTR(pdl_torch_tensor*, ptr), dtype, err, sizeof(err));
+    if (!t) croak("PDL::ML::Engine::LibTorch::Tensor: %s", err[0] ? err : "to_dtype failed");
+    RETVAL = PTR2IV(t);
+  OUTPUT:
+    RETVAL
+
 UV
 _xs_tensor_data_ptr(IV ptr)
   CODE:

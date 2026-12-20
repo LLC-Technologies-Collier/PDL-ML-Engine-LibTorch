@@ -145,7 +145,7 @@ sub randn {
 sub to_pdl {
     my ($self) = @_;
     my ($raw, $ocode, $odims) = PDL::ML::Engine::LibTorch::_xs_tensor_to_cpu_raw($self->_ptr);
-    my $otype = ($CODE_TO_PDL{$ocode} || $CODE_TO_PDL{0})->();
+    my $otype = ($CODE_TO_PDL{$ocode} || $CODE_TO_PDL{8})->();
     my @pdl_dims = reverse @$odims;
     my $out = @pdl_dims ? PDL->zeroes($otype, @pdl_dims) : PDL->zeroes($otype);
     ${ $out->get_dataref } = $raw;
@@ -157,14 +157,8 @@ sub to_dtype {
     my ($self, $dtype) = @_;
     croak 'target dtype required' unless defined $dtype && length $dtype;
     my $code = _dtype_code($dtype);
-    my $pdl  = $self->to_pdl;
-    my $tgt_type = $CODE_TO_PDL{$code}->();
-    $pdl = $pdl->convert($tgt_type);
-    return (ref($self) || __PACKAGE__)->from_pdl(
-        $pdl,
-        device        => $self->device,
-        requires_grad => $self->requires_grad,
-    );
+    my $ptr  = PDL::ML::Engine::LibTorch::_xs_tensor_to_dtype($self->_ptr, $code);
+    return (ref($self) || __PACKAGE__)->_wrap($ptr);
 }
 
 sub to {
