@@ -10,25 +10,50 @@ use PDL::ML::Engine::LibTorch ();
 
 our $VERSION = '0.016';
 
+# Canonical PDL-ordered dtype enum: all ints below all floats (requires LibTorch >= 2.1 for fp8_e4m3).
 my %PDL_TO_CODE = (
-    float    => 0,
-    double   => 1,
-    long     => 2,
-    longlong => 3,
+    bool     => 0,
+    u8       => 1,
+    byte     => 1,
+    i8       => 2,
+    sbyte    => 2,
+    i32      => 3,
+    long     => 3,
+    i64      => 4,
+    longlong => 4,
+    fp8_e4m3 => 5,
+    f16      => 6,
+    bf16     => 7,
+    f32      => 8,
+    float    => 8,
+    f64      => 9,
+    double   => 9,
 );
 
 my %CODE_TO_NAME = (
-    0 => 'float',
-    1 => 'double',
-    2 => 'long',
-    3 => 'longlong',
+    0 => 'bool',
+    1 => 'u8',
+    2 => 'i8',
+    3 => 'i32',
+    4 => 'i64',
+    5 => 'fp8_e4m3',
+    6 => 'f16',
+    7 => 'bf16',
+    8 => 'f32',
+    9 => 'f64',
 );
 
 my %CODE_TO_PDL = (
-    0 => sub { PDL::float() },
-    1 => sub { PDL::double() },
-    2 => sub { PDL::long() },
-    3 => sub { PDL::longlong() },
+    0 => sub { PDL::byte() },
+    1 => sub { PDL::byte() },
+    2 => sub { PDL::sbyte() },
+    3 => sub { PDL::long() },
+    4 => sub { PDL::longlong() },
+    5 => sub { PDL::byte() },
+    6 => sub { PDL::ushort() },
+    7 => sub { PDL::ushort() },
+    8 => sub { PDL::float() },
+    9 => sub { PDL::double() },
 );
 
 use overload
@@ -64,10 +89,13 @@ sub from_pdl {
     my $req_grad = $opts{requires_grad} ? 1 : 0;
 
     my $tname = $pdl->type->ioname;
+    if ($tname eq 'indx' || $pdl->type == PDL::indx()) {
+        croak 'PDL_IND is not supported for LibTorch ndarrays; cast explicitly to long or longlong';
+    }
     my $code  = $PDL_TO_CODE{$tname};
     if (!defined $code) {
         $pdl  = $pdl->float;
-        $code = 0;
+        $code = $PDL_TO_CODE{f32};
     }
     my $phys = $pdl->make_physical;
     my @torch_dims = reverse $phys->dims;
@@ -125,11 +153,41 @@ sub to_pdl {
     return $out;
 }
 
+sub to_dtype {
+    my ($self, $dtype) = @_;
+    croak 'target dtype required' unless defined $dtype && length $dtype;
+    my $code = _dtype_code($dtype);
+    my $pdl  = $self->to_pdl;
+    my $tgt_type = $CODE_TO_PDL{$code}->();
+    $pdl = $pdl->convert($tgt_type);
+    return (ref($self) || __PACKAGE__)->from_pdl(
+        $pdl,
+        device        => $self->device,
+        requires_grad => $self->requires_grad,
+    );
+}
+
 sub to {
-    my ($self, $device) = @_;
-    croak 'target device required' unless defined $device && length $device;
-    my $ptr = PDL::ML::Engine::LibTorch::_xs_tensor_to_device($self->_ptr, $device);
-    return (ref($self) || __PACKAGE__)->_wrap($ptr);
+    my ($self, @args) = @_;
+    my ($device, $dtype);
+    if (@args == 1) {
+        $device = $args[0];
+    } elsif (@args % 2 == 0) {
+        my %opts = @args;
+        $device = $opts{device};
+        $dtype  = $opts{dtype};
+    } else {
+        croak 'to() expects ($device) or (device => $device, dtype => $dtype)';
+    }
+    my $cur = $self;
+    if (defined $device && length $device && $device ne $cur->device) {
+        my $ptr = PDL::ML::Engine::LibTorch::_xs_tensor_to_device($cur->_ptr, $device);
+        $cur = (ref($self) || __PACKAGE__)->_wrap($ptr);
+    }
+    if (defined $dtype && length $dtype) {
+        $cur = $cur->to_dtype($dtype);
+    }
+    return $cur;
 }
 
 sub data_ptr {
