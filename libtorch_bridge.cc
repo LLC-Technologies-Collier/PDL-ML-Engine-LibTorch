@@ -69,8 +69,12 @@ static pdl_torch_tensor* wrap_tensor(torch::Tensor t) {
 }
 
 extern "C" {
-int pdl_torch_has_cuda(void) { return torch::cuda::is_available() ? 1 : 0; }
-int pdl_torch_has_mps(void)  { return torch::hasMPS() ? 1 : 0; }
+int pdl_torch_has_cuda(void) {
+  try { return torch::cuda::is_available() ? 1 : 0; } catch (...) { return 0; }
+}
+int pdl_torch_has_mps(void) {
+  try { return torch::hasMPS() ? 1 : 0; } catch (...) { return 0; }
+}
 void pdl_torch_manual_seed(uint64_t seed) { torch::manual_seed(seed); }
 
 pdl_torch_mod* pdl_torch_load(const char* pt_path, int use_cuda, char* errbuf, size_t errlen) {
