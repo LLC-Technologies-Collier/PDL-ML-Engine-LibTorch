@@ -293,7 +293,7 @@ sub softmax {
     my @s  = $self->shape;
     my $nd = scalar @s;
     $dim += $nd if $dim < 0;
-    croak "softmax dim $dim out of range for $nd-D tensor" if $dim < 0 || $dim >= $nd;
+    croak "softmax dim $dim out of range for $nd-D ndarray" if $dim < 0 || $dim >= $nd;
     my $torch_dim = $nd - 1 - $dim;
     return ref($self)->_wrap(
         PDL::ML::Engine::LibTorch::_xs_tensor_softmax($self->_ptr, $torch_dim)

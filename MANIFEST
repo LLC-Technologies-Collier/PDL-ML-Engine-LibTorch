@@ -12,6 +12,5 @@ lib/PDL/ML/Engine/LibTorch/Tensor.pm
 lib/PDL/ML/NDArray/Backend/LibTorch.pm
 libtorch_bridge.cc
 libtorch_bridge.h
-t/00-load.t
 t/01-tensor-autograd-lora.t
 t/02-compliance.t

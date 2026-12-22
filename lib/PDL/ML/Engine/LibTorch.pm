@@ -141,7 +141,7 @@ __END__
 
 =head1 NAME
 
-PDL::ML::Engine::LibTorch - PyTorch / LibTorch C++ tensor and inference engine for PDL ndarrays
+PDL::ML::Engine::LibTorch - PyTorch / LibTorch C++ ndarray and inference engine for PDL ndarrays
 
 =head1 COPYRIGHT AND LICENSE
 
