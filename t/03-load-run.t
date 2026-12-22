@@ -33,4 +33,30 @@ same_ok($class->load(model('half'), device => 'cpu')->predict($x), $x,
 same_ok($class->load(model('positive'), device => 'cpu')->predict($x),
     byte($x > 0), 'bool output comes back as byte');
 
+my $has_mps = grep { $_ eq 'mps' } $class->available_devices;
+SKIP: {
+    # 'mps' can be listed where nothing can be allocated (e.g. macOS CI VMs)
+    my $usable = $has_mps && eval {
+        require PDL::ML::Engine::LibTorch::Tensor;
+        PDL::ML::Engine::LibTorch::Tensor->from_pdl(float(1), device => 'mps');
+        1;
+    };
+    skip 'MPS is not usable here', 1 if !$usable;
+    subtest 'load on mps' => sub {
+        my $m = $class->load(model('affine'), device => 'mps');
+        is($m->device, 'mps:0', 'device is mps:0');
+        same_ok($m->predict($x), float($x * 2 + 1), 'mps float');
+        same_ok($m->predict($x->double), float($x * 2 + 1),
+            'mps double (converted to float)');
+        same_ok($class->load(model('identity'), device => 'mps:0')
+                ->predict(sequence(longlong, 3, 2)),
+            sequence(longlong, 3, 2), 'mps longlong');
+    };
+}
+
+if (!$has_mps) {
+    eval { $class->load(model('affine'), device => 'mps') };
+    like($@, qr/not available/, 'mps croaks where there is no MPS');
+}
+
 done_testing;

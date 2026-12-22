@@ -38,10 +38,10 @@ manual_seed(UV seed)
     pdl_torch_manual_seed((uint64_t)seed);
 
 IV
-_xs_load(const char* path, int use_cuda)
+_xs_load(const char* path, const char* device)
   CODE:
     char err[512] = {0};
-    pdl_torch_mod* m = pdl_torch_load(path, use_cuda, err, sizeof(err));
+    pdl_torch_mod* m = pdl_torch_load(path, device, err, sizeof(err));
     if (!m) croak("PDL::ML::Engine::LibTorch: %s", err[0] ? err : "load failed");
     RETVAL = PTR2IV(m);
   OUTPUT:

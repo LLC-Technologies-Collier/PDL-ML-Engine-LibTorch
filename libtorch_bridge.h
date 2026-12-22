@@ -10,7 +10,7 @@ typedef struct pdl_torch_mod    pdl_torch_mod;
 typedef struct pdl_torch_tensor pdl_torch_tensor;
 typedef struct pdl_torch_optim  pdl_torch_optim;
 
-pdl_torch_mod* pdl_torch_load(const char* pt_path, int use_cuda, char* errbuf, size_t errlen);
+pdl_torch_mod* pdl_torch_load(const char* pt_path, const char* device, char* errbuf, size_t errlen);
 void           pdl_torch_free(pdl_torch_mod* mod);
 int            pdl_torch_input_count(pdl_torch_mod* mod);
 int            pdl_torch_forward_f32(pdl_torch_mod* mod, const float* in_data, const int64_t* dims, int ndims, float** out_data, size_t* out_nelem, char* errbuf, size_t errlen);

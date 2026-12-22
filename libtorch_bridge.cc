@@ -77,10 +77,10 @@ int pdl_torch_has_mps(void) {
 }
 void pdl_torch_manual_seed(uint64_t seed) { torch::manual_seed(seed); }
 
-pdl_torch_mod* pdl_torch_load(const char* pt_path, int use_cuda, char* errbuf, size_t errlen) {
+pdl_torch_mod* pdl_torch_load(const char* pt_path, const char* device, char* errbuf, size_t errlen) {
   try {
     auto m = std::make_unique<pdl_torch_mod>();
-    m->device = (use_cuda && torch::cuda::is_available()) ? torch::Device(torch::kCUDA) : torch::Device(torch::kCPU);
+    m->device = parse_device(device);
     m->module = torch::jit::load(pt_path, m->device);
     m->module.eval();
     return m.release();

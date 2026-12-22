@@ -29,37 +29,36 @@ sub load {
     unless defined $path && length $path;
 
   my $req = $opts{device} // 'auto';
-  my ($device, $use_cuda) = ('cpu', 0);
+  my $device = 'cpu';
   if ($req eq 'auto') {
-    if (has_cuda()) {
-      $device   = 'cuda:0';
-      $use_cuda = 1;
-    }
+    $device = 'cuda:0' if has_cuda();
   } elsif ($req eq 'cpu') {
     $device = 'cpu';
   } elsif ($req =~ /\Acuda(?::([0-9]+))?\z/) {
     my $ord = $1 // 0;
     croak "Device '$req' is not available (CUDA not enabled in this LibTorch build)"
       unless has_cuda() && $ord == 0;
-    $device   = "cuda:$ord";
-    $use_cuda = 1;
+    $device = "cuda:$ord";
+  } elsif ($req =~ /\Amps(?::0)?\z/) {
+    croak "Device '$req' is not available (MPS not enabled in this LibTorch build)"
+      unless has_mps();
+    $device = 'mps:0';
   } else {
     croak "Device '$req' is not supported by PDL::ML::Engine::LibTorch";
   }
 
-  my $self = $class->new(model => $path, cuda => $use_cuda);
-  $self->{device} = $device;
-  return $self;
+  return $class->new(model => $path, device => $device);
 }
 
 sub new {
   my ($class, %args) = @_;
   croak 'model => $path is required' unless defined $args{model};
-  my $ptr = _xs_load($args{model}, $args{cuda} ? 1 : 0);
+  my $device = $args{device} // ($args{cuda} && has_cuda() ? 'cuda:0' : 'cpu');
+  my $ptr = _xs_load($args{model}, $device);
   return bless {
     _ptr   => $ptr,
     model  => $args{model},
-    device => ($args{cuda} ? 'cuda:0' : 'cpu'),
+    device => $device,
   }, $class;
 }
 
@@ -101,6 +100,8 @@ sub run {
   croak "Input 'input_0' must be a PDL ndarray"
     unless blessed($p) && $p->isa('PDL');
 
+  # MPS has no float64
+  $p = float($p) if $p->type == double && $self->device =~ /\Amps/;
   my $tname = $p->type->ioname;
   my $code  = $PDL_TO_CODE{$tname};
   if (!defined $code) {
@@ -147,6 +148,17 @@ __END__
 =head1 NAME
 
 PDL::ML::Engine::LibTorch - PyTorch / LibTorch C++ ndarray and inference engine for PDL ndarrays
+
+=head1 DEVICES
+
+  my $model = PDL::ML::Engine::LibTorch->load('model.pt', device => 'mps');
+
+C<load> takes C<< device => >> C<'cpu'>, C<'cuda'> (or C<'cuda:0'>), C<'mps'>
+(or C<'mps:0'>, the GPU on Apple Silicon), or C<'auto'> (the default: CUDA if
+available, otherwise the CPU). MPS is used only when asked for by name.
+
+MPS has no float64. C<double> input is converted to C<float> before it is sent
+to an MPS model, and a model with float64 parameters cannot be loaded there.
 
 =head1 COPYRIGHT AND LICENSE
 
