@@ -63,17 +63,21 @@ sub new {
   }, $class;
 }
 
+# dtype codes as in libtorch_bridge.h
 my %PDL_TO_CODE = (
-  float    => 0,
-  double   => 1,
-  long     => 2,
-  longlong => 3,
+  long     => 3,
+  longlong => 4,
+  float    => 8,
+  double   => 9,
 );
 my %CODE_TO_PDL = (
-  0 => sub { PDL::float() },
-  1 => sub { PDL::double() },
-  2 => sub { PDL::long() },
-  3 => sub { PDL::longlong() },
+  0 => sub { PDL::byte() },
+  1 => sub { PDL::byte() },
+  2 => sub { PDL::sbyte() },
+  3 => sub { PDL::long() },
+  4 => sub { PDL::longlong() },
+  8 => sub { PDL::float() },
+  9 => sub { PDL::double() },
 );
 
 sub device { return $_[0]->{device} // 'cpu'; }
@@ -101,14 +105,15 @@ sub run {
   my $code  = $PDL_TO_CODE{$tname};
   if (!defined $code) {
     $p    = float($p);
-    $code = 0;
+    $code = $PDL_TO_CODE{float};
   }
   my $phys = $p->make_physical;
   my @torch_dims = reverse $phys->dims;
   my ($raw, $ocode, $odims) = _xs_forward_typed(
     $self->{_ptr}, ${ $phys->get_dataref }, $code, \@torch_dims
   );
-  my $otype = ($CODE_TO_PDL{$ocode} || $CODE_TO_PDL{0})->();
+  my $otype = ($CODE_TO_PDL{$ocode}
+    || croak "Unexpected output dtype code $ocode from LibTorch")->();
   my @pdl_dims = reverse @$odims;
   my $out = zeroes($otype, @pdl_dims);
   ${ $out->get_dataref } = $raw;

@@ -144,7 +144,7 @@ int pdl_torch_forward_typed(
 
     size_t elem_sz = 4;
     int ocode = torch_dtype_to_code(out.scalar_type(), &elem_sz);
-    if (ocode < 0) {
+    if (ocode < 0 || (ocode >= 5 && ocode <= 7)) { /* no PDL type for fp8/f16/bf16 */
       out = out.to(torch::kFloat32).contiguous();
       ocode = 8;
       elem_sz = 4;
