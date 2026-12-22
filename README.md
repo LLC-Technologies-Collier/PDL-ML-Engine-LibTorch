@@ -29,9 +29,29 @@ Install Xcode Command Line Tools (`xcode-select --install`), then:
 brew install perl cpanm pytorch pkg-config
 ```
 
-#### Windows (`choco`)
+#### Windows (Strawberry Perl + Visual Studio Build Tools)
+Official Windows `libtorch` archives (`libtorch-win-shared-with-deps-*.zip`)
+are compiled with MSVC (`cl.exe`), whereas Strawberry Perl uses MinGW (`gcc`).
+`Makefile.PL` bridges this automatically on `MSWin32`: it compiles the pure
+`extern "C"` `libtorch_bridge.cc` into `pdl_libtorch_bridge.dll` using MSVC
+`cl.exe` (via `vcvars64.bat`, including `/INCLUDE:?warp_size@cuda@at@@YAHXZ`
+when `torch_cuda.lib` is present) and links MinGW `LibTorch.xs.dll` against
+that C-ABI bridge DLL.
+
+1. Install Strawberry Perl (5.40+ PDL Edition) and Visual Studio 2022 Build Tools
+   (`Microsoft.VisualStudio.Workload.VCTools` + Windows SDK).
+2. Download and unpack an official Windows LibTorch archive (CPU or CUDA, e.g.
+   `libtorch-win-shared-with-deps-2.14.1+cu130.zip`) to `C:\opt\libtorch`.
+3. Set `LIBTORCH_DIR` (and optionally `VCVARS64` if Visual Studio is in a custom
+   location) and build:
 ```cmd
-choco install strawberryperl
+set LIBTORCH_DIR=C:\opt\libtorch
+set PATH=C:\opt\libtorch\lib;%PATH%
+cpanm Alien::LibTorch
+perl Makefile.PL
+gmake
+gmake test
+gmake install
 ```
 
 ## Installation

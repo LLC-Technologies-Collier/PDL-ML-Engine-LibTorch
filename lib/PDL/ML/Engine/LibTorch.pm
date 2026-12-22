@@ -9,6 +9,45 @@ use PDL::LiteF;
 use XSLoader;
 
 our $VERSION = '0.016';
+
+BEGIN {
+  if ($^O eq 'MSWin32') {
+    # Preload LibTorch's MSVC runtime DLLs and our extern "C" MSVC bridge DLL
+    # before XSLoader loads the MinGW-built LibTorch.xs.dll.
+    if (eval { require DynaLoader; require File::Spec; 1 }) {
+      my @torch_dirs;
+      if (eval { require Alien::LibTorch; 1 }) {
+        my $libs = Alien::LibTorch->libs // '';
+        for my $d ($libs =~ /-L(\S+)/g) {
+          $d =~ s/\A"(.*)"\z/$1/;
+          push @torch_dirs, $d if -d $d;
+        }
+      }
+      push @torch_dirs, File::Spec->catdir($ENV{LIBTORCH_DIR}, 'lib')
+        if $ENV{LIBTORCH_DIR} && -d File::Spec->catdir($ENV{LIBTORCH_DIR}, 'lib');
+      for my $td (@torch_dirs) {
+        if (CORE::index(lc($ENV{PATH} // ''), lc($td)) < 0) {
+          $ENV{PATH} = $td . ';' . ($ENV{PATH} // '');
+        }
+        for my $dll (qw(c10.dll torch_cpu.dll c10_cuda.dll torch_cuda.dll torch.dll)) {
+          my $p = File::Spec->catfile($td, $dll);
+          DynaLoader::dl_load_file($p) if -f $p;
+        }
+      }
+      for my $inc (@INC) {
+        next if ref $inc;
+        my $bridge = File::Spec->catfile(
+          $inc, 'auto', 'PDL', 'ML', 'Engine', 'LibTorch', 'pdl_libtorch_bridge.dll',
+        );
+        if (-f $bridge) {
+          DynaLoader::dl_load_file($bridge);
+          last;
+        }
+      }
+    }
+  }
+}
+
 XSLoader::load('PDL::ML::Engine::LibTorch', $VERSION);
 
 sub engine_name     { return 'libtorch'; }
