@@ -7,7 +7,7 @@ use Carp qw(croak);
 use PDL::ML::Engine::LibTorch ();
 use PDL::ML::Engine::LibTorch::Tensor ();
 
-our $VERSION = '0.016';
+our $VERSION = '0.017';
 
 sub name         { 'libtorch' }
 sub is_available { return 1 }

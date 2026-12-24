@@ -1,6 +1,6 @@
 Revision history for PDL-ML-Engine-LibTorch
 
-{{$NEXT}}
+0.017  2026-12-24
     - ci(windows): install PDL::ML for t/02-compliance.t
     - ci(windows): install Alien::LibTorch configure dep before cpanm --installdeps
     - ci(windows): run windows-ci in cjacgoog/pdl-ml-ci-windows:5.42-pdl

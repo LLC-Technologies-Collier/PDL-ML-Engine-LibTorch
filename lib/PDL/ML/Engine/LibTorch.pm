@@ -8,7 +8,7 @@ use Scalar::Util qw(blessed);
 use PDL::LiteF;
 use XSLoader;
 
-our $VERSION = '0.016';
+our $VERSION = '0.017';
 
 BEGIN {
   if ($^O eq 'MSWin32') {
