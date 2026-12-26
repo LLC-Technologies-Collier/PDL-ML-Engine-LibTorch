@@ -15,6 +15,7 @@ libtorch_bridge.h
 t/01-tensor-autograd-lora.t
 t/02-compliance.t
 t/03-load-run.t
+t/04-ndarray-backend-parity.t
 t/data/affine.pt
 t/data/half.pt
 t/data/identity.pt
