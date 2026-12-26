@@ -20,3 +20,4 @@ t/data/half.pt
 t/data/identity.pt
 t/data/make_models.py
 t/data/positive.pt
+t/pdldoc.t

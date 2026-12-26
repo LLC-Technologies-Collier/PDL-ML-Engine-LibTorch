@@ -44,9 +44,139 @@ PDL::ML::NDArray::Backend::LibTorch - LibTorch backend adapter for PDL::ML::NDAr
 
 =head1 DESCRIPTION
 
-Registers the C<libtorch> backend slot for L<PDL::ML::NDArray>, delegating
+Fills the C<libtorch> backend slot of L<PDL::ML::NDArray>, delegating
 ndarray storage and device placement to L<PDL::ML::Engine::LibTorch::Tensor>.
+L<PDL::ML::NDArray> knows the name of this class and loads it when needed.
+
+The backend has no arithmetic, reductions, activations, or autograd, so those
+methods of L<PDL::ML::NDArray> die with it. Use
+L<PDL::ML::Engine::LibTorch::Tensor> directly for them.
+
 Requires C<LibTorch E<gt>= 2.1> for C<fp8_e4m3>.
+
+=head1 METHODS
+
+L<PDL::ML::NDArray> calls these class methods. A handle, written C<$h> below,
+is a L<PDL::ML::Engine::LibTorch::Tensor>. Dimensions are in PDL order.
+
+=head2 name
+
+=for ref
+
+Name of the backend, C<libtorch>.
+
+=for usage
+
+    my $name = PDL::ML::NDArray::Backend::LibTorch->name;
+
+=head2 is_available
+
+=for ref
+
+Tell whether the backend can be used. Always 1.
+
+=for usage
+
+    my $flag = PDL::ML::NDArray::Backend::LibTorch->is_available;
+
+If LibTorch is missing, loading this module fails instead.
+
+=head2 supports_device
+
+=for ref
+
+Tell whether the backend accepts a device name.
+
+=for usage
+
+    my $flag = PDL::ML::NDArray::Backend::LibTorch->supports_device('cuda');
+
+Returns 1 for C<cpu>, C<cuda>, C<cuda:N>, C<mps>, C<rocm>, C<rocm:N>, and
+C<undef>, and 0 for others. It checks only the name, not whether the device is
+present. LibTorch itself has no device called C<rocm>, so L</from_pdl> dies for
+it. ROCm builds of LibTorch use the name C<cuda>.
+
+=head2 from_pdl
+
+=for ref
+
+Make a handle from a copy of a PDL ndarray.
+
+=for usage
+
+    my $h = PDL::ML::NDArray::Backend::LibTorch->from_pdl($pdl,
+        device        => 'cpu',
+        requires_grad => 0,
+    );
+
+The options are shown with their defaults. See
+L<PDL::ML::Engine::LibTorch::Tensor/from_pdl> for types and errors.
+
+=head2 to_pdl
+
+=for ref
+
+Copy a handle into a PDL ndarray in host memory.
+
+=for usage
+
+    my $pdl = PDL::ML::NDArray::Backend::LibTorch->to_pdl($h);
+
+=head2 shape
+
+=for ref
+
+Dimensions of a handle.
+
+=for usage
+
+    my @dims = PDL::ML::NDArray::Backend::LibTorch->shape($h);
+
+Returns an array reference in scalar context.
+
+=head2 dtype
+
+=for ref
+
+Name of the element type, such as C<float>.
+
+=for usage
+
+    my $dtype = PDL::ML::NDArray::Backend::LibTorch->dtype($h);
+
+See L<PDL::ML::Engine::LibTorch::Tensor/dtype> for the names.
+
+=head2 nelem
+
+=for ref
+
+Number of elements.
+
+=for usage
+
+    my $n = PDL::ML::NDArray::Backend::LibTorch->nelem($h);
+
+=head2 data_ptr
+
+=for ref
+
+Address of the first element, as an integer.
+
+=for usage
+
+    my $address = PDL::ML::NDArray::Backend::LibTorch->data_ptr($h);
+
+For a handle on a GPU this is not a host address.
+
+=head2 clone
+
+=for ref
+
+Copy a handle, without its autograd history.
+
+=for usage
+
+    my $copy = PDL::ML::NDArray::Backend::LibTorch->clone($h);
 
 =head1 AUTHOR
 
