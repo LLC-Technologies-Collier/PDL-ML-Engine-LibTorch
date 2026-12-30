@@ -44,6 +44,15 @@ sub step {
     return $self;
 }
 
+sub set_lr {
+    my ($self, $lr) = @_;
+    croak 'PDL::ML::Engine::LibTorch::AdamW: handle is closed' unless $self->{_ptr};
+    croak 'set_lr requires a numeric learning rate >= 0'
+        unless defined($lr) && $lr == $lr && $lr >= 0 && abs($lr) != 9**9**9;
+    PDL::ML::Engine::LibTorch::_xs_adamw_set_lr($self->{_ptr}, 0 + $lr);
+    return $self;
+}
+
 sub zero_grad {
     my ($self) = @_;
     PDL::ML::Engine::LibTorch::_xs_adamw_zero_grad($self->{_ptr}) if $self->{_ptr};
