@@ -101,7 +101,7 @@ WriteMakefile(
   AUTHOR        => 'C.J. Collier <cjac@google.com>',
   LICENSE       => 'perl_5',
   CONFIGURE_REQUIRES => { 'Alien::LibTorch' => '0.003', 'ExtUtils::CppGuess' => '0.26', 'PDL' => '2.093' },
-  PREREQ_PM     => { 'Alien::LibTorch' => '0.003', 'PDL' => '2.093' },
+  PREREQ_PM     => { 'Alien::LibTorch' => '0.003', 'PDL' => '2.093', 'PDL::ML' => '0.008' },
   INC           => $win_msvc_bridge
                      ? ('-I. ' . PDL::Core::Dev::PDL_INCLUDE())
                      : ('-I. ' . PDL::Core::Dev::PDL_INCLUDE() . ' ' . $cflags),
