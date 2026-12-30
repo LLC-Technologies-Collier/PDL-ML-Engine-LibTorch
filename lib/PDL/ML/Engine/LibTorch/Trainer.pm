@@ -12,7 +12,7 @@ use PDL::ML::Engine::LibTorch::Tensor ();
 use PDL::ML::Engine::LibTorch::AdamW ();
 use PDL::ML::Train qw(train_loop);
 
-our $VERSION = '0.017';
+our $VERSION = '0.018';
 
 sub CLONE_SKIP { return 1; }
 

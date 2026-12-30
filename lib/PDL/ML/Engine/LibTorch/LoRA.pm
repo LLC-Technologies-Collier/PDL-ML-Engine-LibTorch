@@ -7,7 +7,7 @@ use Carp         qw(croak);
 use Scalar::Util qw(blessed);
 use PDL::ML::Engine::LibTorch::Tensor ();
 
-our $VERSION = '0.017';
+our $VERSION = '0.018';
 
 sub new {
     my ($class, %opts) = @_;

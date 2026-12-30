@@ -8,7 +8,7 @@ use Scalar::Util qw(blessed);
 use PDL::ML::Engine::LibTorch ();
 use PDL::ML::Engine::LibTorch::Tensor ();
 
-our $VERSION = '0.017';
+our $VERSION = '0.018';
 
 sub new {
     my ($class, %opts) = @_;
@@ -124,6 +124,18 @@ Update the parameters from their gradients.
     $opt->step;
 
 Changes the parameters in place. A parameter without a gradient is skipped.
+Returns the optimizer.
+
+=head2 set_lr
+
+=for ref
+
+Update the learning rate of all parameter groups in place without resetting moment buffers.
+
+=for usage
+
+    $opt->set_lr(1e-4);
+
 Returns the optimizer.
 
 =head2 zero_grad
