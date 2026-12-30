@@ -41,4 +41,11 @@ my $cv = cross_validate(
 is(scalar(@{ $cv->{scores} }), 3, 'LibTorch::Trainer works with PDL::ML::Tune::cross_validate');
 ok(defined($cv->{mean}) && $cv->{mean} >= 0, "cross_validate mean MSE finite ($cv->{mean})");
 
+my $bad_X = $X->copy;
+$bad_X->badflag(1);
+$bad_X->setbadat(0, 0);
+my $bad_tr = PDL::ML::Engine::LibTorch::Trainer->new(device => 'cpu', lr => 0.1);
+eval { $bad_tr->train_step($bad_X, $y) };
+like($@, qr/BAD values/, 'LibTorch::Trainer croaks on BAD input values');
+
 done_testing();

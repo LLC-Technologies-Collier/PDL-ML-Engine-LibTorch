@@ -48,6 +48,7 @@ sub new {
         epochs       => ($opts{epochs}     // 20),
         batch_size   => ($opts{batch_size} // 32),
         loss         => $loss,
+        device       => ($opts{device}     // 'cpu'),
         lora_rank    => $opts{lora_rank},
         seed         => $opts{seed},
         _fitted      => 0,
@@ -72,8 +73,8 @@ sub _init_params {
     my $w_pdl = float(\@w_vals)->reshape($d_out, $d_in)->sever;
     my $b_pdl = zeroes(float, $d_out);
 
-    $self->{_W} = PDL::ML::Engine::LibTorch::Tensor->from_pdl($w_pdl, requires_grad => 1);
-    $self->{_b} = PDL::ML::Engine::LibTorch::Tensor->from_pdl($b_pdl, requires_grad => 1);
+    $self->{_W} = PDL::ML::Engine::LibTorch::Tensor->from_pdl($w_pdl, device => $self->{device}, requires_grad => 1);
+    $self->{_b} = PDL::ML::Engine::LibTorch::Tensor->from_pdl($b_pdl, device => $self->{device}, requires_grad => 1);
     $self->{_opt} = PDL::ML::Engine::LibTorch::AdamW->new(
         params => [ $self->{_W}, $self->{_b} ],
         lr     => $self->{lr},
@@ -91,14 +92,23 @@ sub _as_2d_row_major {
     return $f->sever;
 }
 
+sub _check_no_bad {
+    my ($pdl, $name) = @_;
+    croak "$name contains BAD values"
+        if blessed($pdl) && $pdl->isa('PDL') && $pdl->badflag && $pdl->isbad->any;
+    return;
+}
+
 sub _forward_tensor {
     my ($self, $X) = @_;
-    my $X_t = PDL::ML::Engine::LibTorch::Tensor->from_pdl(_as_2d_row_major($X));
+    _check_no_bad($X, 'X');
+    my $X_t = PDL::ML::Engine::LibTorch::Tensor->from_pdl(_as_2d_row_major($X), device => $self->{device});
     return $X_t->matmul($self->{_W}) + $self->{_b};
 }
 
 sub _target_tensor {
     my ($self, $y) = @_;
+    _check_no_bad($y, 'y');
     my $f = $y->float;
     if ($f->ndims == 1) {
         $f = $f->dummy(0, 1)->sever;
@@ -106,7 +116,7 @@ sub _target_tensor {
     else {
         $f = $f->sever;
     }
-    return PDL::ML::Engine::LibTorch::Tensor->from_pdl($f);
+    return PDL::ML::Engine::LibTorch::Tensor->from_pdl($f, device => $self->{device});
 }
 
 sub set_lr {
@@ -177,6 +187,7 @@ sub save_checkpoint {
         epochs       => $self->{epochs},
         batch_size   => $self->{batch_size},
         loss         => $self->{loss},
+        device       => $self->{device},
         lora_rank    => $self->{lora_rank},
         seed         => $self->{seed},
         W            => [ $self->{_W}->detach->to_pdl->list ],
@@ -197,14 +208,15 @@ sub load_checkpoint {
     my $d = eval { decode_json($raw) };
     croak "Invalid checkpoint JSON in $path: $@" if $@ || ref($d) ne 'HASH';
 
-    for my $k (qw(in_features out_features lr epochs batch_size loss lora_rank seed)) {
+    for my $k (qw(in_features out_features lr epochs batch_size loss device lora_rank seed)) {
         $self->{$k} = $d->{$k} if exists $d->{$k};
     }
+    $self->{device} //= 'cpu';
     my $w_pdl = float($d->{W})->reshape($self->{out_features}, $self->{in_features})->sever;
     my $b_pdl = float($d->{b})->reshape($self->{out_features})->sever;
 
-    $self->{_W} = PDL::ML::Engine::LibTorch::Tensor->from_pdl($w_pdl, requires_grad => 1);
-    $self->{_b} = PDL::ML::Engine::LibTorch::Tensor->from_pdl($b_pdl, requires_grad => 1);
+    $self->{_W} = PDL::ML::Engine::LibTorch::Tensor->from_pdl($w_pdl, device => $self->{device}, requires_grad => 1);
+    $self->{_b} = PDL::ML::Engine::LibTorch::Tensor->from_pdl($b_pdl, device => $self->{device}, requires_grad => 1);
     $self->{_opt} = PDL::ML::Engine::LibTorch::AdamW->new(
         params => [ $self->{_W}, $self->{_b} ],
         lr     => $self->{lr},
